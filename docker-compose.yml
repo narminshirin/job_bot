@@ -1,0 +1,20 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: job_bot
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - .env:/var/www/html/.env
+      - sqlite_data:/var/www/html/database
+      - storage_data:/var/www/html/storage
+    environment:
+      - APP_ENV=production
+      - APP_DEBUG=false
+
+volumes:
+  sqlite_data:
+  storage_data:
