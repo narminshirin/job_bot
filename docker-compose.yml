@@ -6,7 +6,7 @@ services:
     container_name: job_bot
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "127.0.0.1:8080:80"   # Yalnız localhost-a aç, nginx yönləndirir
     volumes:
       - .env:/var/www/html/.env
       - sqlite_data:/var/www/html/database
