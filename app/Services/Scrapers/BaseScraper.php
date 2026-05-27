@@ -39,9 +39,13 @@ abstract class BaseScraper
     protected function isPhpLaravelJob(string $title, string $description = ''): bool
     {
         $keywords = [
-            'php', 'laravel', 'symfony', 'wordpress', 'backend developer',
-            'back-end developer', 'web developer', 'php developer',
+            'php', 'laravel', 'symfony', 'wordpress',
+            'backend developer', 'back-end developer', 'backend engineer',
+            'web developer', 'php developer',
             'full stack', 'fullstack', 'full-stack',
+            'devops', 'dev ops', 'site reliability', 'sre',
+            'docker', 'kubernetes', 'ci/cd', 'jenkins',
+            'linux administrator', 'system administrator',
         ];
 
         $text = strtolower($title . ' ' . $description);

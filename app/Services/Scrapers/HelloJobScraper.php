@@ -7,7 +7,7 @@ use Symfony\Component\DomCrawler\Crawler;
 class HelloJobScraper extends BaseScraper
 {
     private const BASE_URL        = 'https://hellojob.az';
-    private const SEARCH_KEYWORDS = ['php', 'laravel', 'backend', 'web developer', 'symfony'];
+    private const SEARCH_KEYWORDS = ['php', 'laravel', 'backend', 'web developer', 'symfony', 'fullstack', 'devops'];
     private const MAX_PAGES       = 8;
 
     public function fetch(): array

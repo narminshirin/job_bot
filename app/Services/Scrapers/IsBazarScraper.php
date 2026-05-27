@@ -7,7 +7,7 @@ use Symfony\Component\DomCrawler\Crawler;
 class IsBazarScraper extends BaseScraper
 {
     private const BASE_URL        = 'https://isbazar.az';
-    private const SEARCH_KEYWORDS = ['php', 'laravel', 'backend', 'symfony', 'web developer'];
+    private const SEARCH_KEYWORDS = ['php', 'laravel', 'backend', 'symfony', 'web developer', 'fullstack', 'devops'];
     private const MAX_PAGES       = 8;
 
     public function fetch(): array
