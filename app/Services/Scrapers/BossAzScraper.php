@@ -20,10 +20,7 @@ class BossAzScraper extends BaseScraper
 
         foreach (self::SEARCH_KEYWORDS as $keyword) {
             for ($page = 1; $page <= self::MAX_PAGES; $page++) {
-                $url  = self::BASE_URL . '/vacancies?' . http_build_query([
-                    'search[q]'    => $keyword,
-                    'page'         => $page,
-                ]);
+                $url  = self::BASE_URL . '/vacancies?search[q]=' . urlencode($keyword) . '&page=' . $page;
                 $html = $this->get($url);
 
                 if (!$html) {
