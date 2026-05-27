@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
 class JobScraperService
 {
     private array $scrapers = [
-        BossAzScraper::class,
+        // BossAzScraper::class,    // Next.js client-side render + anti-bot, skip
         JobsearchAzScraper::class,
         HelloJobScraper::class,
         IsBazarScraper::class,

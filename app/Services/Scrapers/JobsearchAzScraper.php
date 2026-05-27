@@ -2,70 +2,71 @@
 
 namespace App\Services\Scrapers;
 
-use Symfony\Component\DomCrawler\Crawler;
-
 class JobsearchAzScraper extends BaseScraper
 {
-    private const BASE_URL        = 'https://jobsearch.az';
-    private const SEARCH_KEYWORDS = ['php', 'laravel', 'backend', 'symfony', 'web developer', 'fullstack', 'devops'];
-    private const MAX_PAGES       = 8;
+    private const BASE_URL  = 'https://www.jobsearch.az';
+    private const MAX_PAGES = 15;
 
     public function fetch(): array
     {
         $vacancies = [];
 
-        foreach (self::SEARCH_KEYWORDS as $keyword) {
+        // jobsearch.az-da axtarış ilə paginasiya
+        $keywords = ['php', 'laravel', 'backend', 'developer', 'devops', 'fullstack'];
+
+        foreach ($keywords as $keyword) {
             for ($page = 1; $page <= self::MAX_PAGES; $page++) {
-                $url  = self::BASE_URL . '/vacancies?' . http_build_query([
-                    'query' => $keyword,
-                    'page'  => $page,
+                $url = self::BASE_URL . '/vacancies?' . http_build_query([
+                    'q'    => $keyword,
+                    'page' => $page,
                 ]);
+
                 $html = $this->get($url);
 
                 if (!$html) {
                     break;
                 }
 
-                $crawler = new Crawler($html);
-                $found   = 0;
+                // Vakansiya link formatı: /vacancies/123 və ya /vacancy/123
+                preg_match_all(
+                    '#<a[^>]+href="(/?(?:vacancy|vacancies)/[\w\-/]+?)"[^>]*>(.*?)</a>#si',
+                    $html,
+                    $matches
+                );
 
-                $crawler->filter('.vacancy-item, .job-item, article.vacancy')->each(function (Crawler $node) use (&$vacancies, &$found) {
-                    try {
-                        $titleNode = $node->filter('h3, h2, .vacancy-name, .job-title');
-                        $title = $titleNode->count() ? trim($titleNode->first()->text()) : '';
+                if (empty($matches[1])) {
+                    break;
+                }
 
-                        if (!$title || !$this->isPhpLaravelJob($title)) {
-                            return;
-                        }
+                $found = 0;
 
-                        $linkNode = $node->filter('a');
-                        $href = $linkNode->count() ? $linkNode->first()->attr('href') : '';
+                foreach ($matches[1] as $i => $link) {
+                    $title = trim(strip_tags($matches[2][$i] ?? ''));
+                    $title = preg_replace('/\s+/', ' ', $title);
 
-                        if (!$href) {
-                            return;
-                        }
-
-                        $url = str_starts_with($href, 'http') ? $href : self::BASE_URL . $href;
-
-                        $companyNode = $node->filter('.company-name, .employer');
-                        $company = $companyNode->count() ? trim($companyNode->first()->text()) : null;
-
-                        $salaryNode = $node->filter('.salary, .wage');
-                        $salary = $salaryNode->count() ? trim($salaryNode->first()->text()) : null;
-
-                        $vacancies[$url] = [
-                            'title'    => $title,
-                            'company'  => $company,
-                            'salary'   => $salary,
-                            'location' => 'Azərbaycan',
-                            'url'      => $url,
-                            'source'   => 'jobsearch.az',
-                        ];
-                        $found++;
-                    } catch (\Exception $e) {
-                        // skip malformed nodes
+                    if (!$title || mb_strlen($title) < 5 || mb_strlen($title) > 200) {
+                        continue;
                     }
-                });
+
+                    if (!$this->isPhpLaravelJob($title)) {
+                        continue;
+                    }
+
+                    $fullUrl = str_starts_with($link, 'http')
+                        ? $link
+                        : self::BASE_URL . '/' . ltrim($link, '/');
+                    $fullUrl = strtok($fullUrl, '?');
+
+                    $vacancies[$fullUrl] = [
+                        'title'    => $title,
+                        'company'  => null,
+                        'salary'   => null,
+                        'location' => 'Azərbaycan',
+                        'url'      => $fullUrl,
+                        'source'   => 'jobsearch.az',
+                    ];
+                    $found++;
+                }
 
                 if ($found === 0) {
                     break;
