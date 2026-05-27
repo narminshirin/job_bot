@@ -10,6 +10,7 @@ class BossAzScraper extends BaseScraper
     private const SEARCH_KEYWORDS = [
         'php', 'laravel', 'php developer', 'backend developer',
         'backend', 'symfony', 'web developer', 'full stack',
+        'fullstack', 'devops', 'developer',
     ];
     private const MAX_PAGES = 8;
 
