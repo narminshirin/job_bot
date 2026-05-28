@@ -9,6 +9,7 @@
         "php": "^8.3",
         "guzzlehttp/guzzle": "^7.10",
         "irazasyed/telegram-bot-sdk": "^3.16",
+        "kstmostofa/laravel-whatsapp": "^1.0",
         "laravel/framework": "^13.0",
         "laravel/tinker": "^3.0",
         "symfony/css-selector": "^8.0",

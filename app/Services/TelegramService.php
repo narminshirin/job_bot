@@ -134,10 +134,12 @@ class TelegramService
         $firstName = $message['from']['first_name'] ?? null;
 
         match (true) {
-            str_starts_with($text, '/start') => $this->handleStart($chatId, $username, $firstName),
-            str_starts_with($text, '/stop')  => $this->handleStop($chatId),
-            str_starts_with($text, '/help')  => $this->handleHelp($chatId),
-            str_starts_with($text, '/latest') => $this->handleLatest($chatId),
+            str_starts_with($text, '/start')    => $this->handleStart($chatId, $username, $firstName),
+            str_starts_with($text, '/stop')     => $this->handleStop($chatId),
+            str_starts_with($text, '/help')     => $this->handleHelp($chatId),
+            str_starts_with($text, '/latest')   => $this->handleLatest($chatId),
+            str_starts_with($text, '/email')    => $this->handleEmail($chatId, $text),
+            str_starts_with($text, '/whatsapp') => $this->handleWhatsApp($chatId, $text),
             default => $this->sendMessage($chatId, "Bilinməyən əmr. /help - kömək üçün."),
         };
     }
@@ -173,10 +175,41 @@ class TelegramService
             "/start - Abunə ol, vakansiyalar al\n" .
             "/stop - Abunəliyi ləğv et\n" .
             "/latest - Son 5 vakansiyaya bax\n" .
+            "/email user@example.com - Email bildirişlərini aktiv et\n" .
+            "/whatsapp +994501234567 - WhatsApp bildirişlərini aktiv et\n" .
             "/help - Bu menyu\n\n" .
-            "Bot hər 2 saatda bir boss.az, jobsearch.az, hellojob.az, isbazar.az və LinkedIn-dən " .
+            "Bot hər 2 saatda bir jobsearch.az, hellojob.az, LinkedIn-dən " .
             "PHP/Laravel vakansiyalarını yoxlayır."
         );
+    }
+
+    private function handleEmail(int $chatId, string $text): void
+    {
+        $parts = explode(' ', trim($text), 2);
+        $email = trim($parts[1] ?? '');
+
+        if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->sendMessage($chatId, "❌ Düzgün email daxil edin.\nNümunə: <code>/email siz@gmail.com</code>");
+            return;
+        }
+
+        Subscriber::where('chat_id', $chatId)->update(['email' => $email]);
+        $this->sendMessage($chatId, "✅ Email qeydə alındı: <b>{$email}</b>\nArtıq vakansiyalar emailinizə də göndəriləcək.");
+    }
+
+    private function handleWhatsApp(int $chatId, string $text): void
+    {
+        $parts = explode(' ', trim($text), 2);
+        $number = trim($parts[1] ?? '');
+        $number = preg_replace('/[^\d+]/', '', $number);
+
+        if (!$number || !preg_match('/^\+?994\d{9}$/', $number)) {
+            $this->sendMessage($chatId, "❌ Düzgün Azərbaycan nömrəsi daxil edin.\nNümunə: <code>/whatsapp +994501234567</code>");
+            return;
+        }
+
+        Subscriber::where('chat_id', $chatId)->update(['whatsapp_number' => $number]);
+        $this->sendMessage($chatId, "✅ WhatsApp nömrəsi qeydə alındı: <b>{$number}</b>\nArtıq vakansiyalar WhatsApp-a da göndəriləcək.");
     }
 
     private function handleLatest(int $chatId): void

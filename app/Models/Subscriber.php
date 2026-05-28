@@ -10,6 +10,8 @@ class Subscriber extends Model
         'chat_id',
         'username',
         'first_name',
+        'email',
+        'whatsapp_number',
         'active',
     ];
 
