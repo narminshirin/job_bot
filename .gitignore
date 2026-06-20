@@ -3,6 +3,10 @@
 .env
 .env.backup
 .env.production
+.env.bak
+.env.bak.*
+.env.*.bak
+*.bak
 .phpactor.json
 .phpunit.result.cache
 /.codex

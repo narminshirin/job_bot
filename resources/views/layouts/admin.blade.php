@@ -3,17 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Admin') — HirePath</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💼</text></svg>">
-    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700" rel="stylesheet" />
-    <style>
-        body { font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif; }
-        .sidebar-link { @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors; }
-        .sidebar-link.active { @apply bg-slate-700 text-white; }
-        .sidebar-link:not(.active) { @apply text-slate-400 hover:bg-slate-800 hover:text-white; }
-    </style>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -95,9 +90,26 @@
 
         {{-- Content --}}
         <main class="flex-1 p-8">
+            {{-- Breadcrumb --}}
+            <nav class="flex items-center gap-2 text-sm text-slate-500 mb-6" aria-label="Breadcrumb">
+                <a href="{{ url('/dashboard') }}" class="hover:text-slate-700 transition-colors">Dashboard</a>
+                @hasSection('breadcrumb')
+                    <svg class="w-4 h-4 text-slate-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                    </svg>
+                    @yield('breadcrumb')
+                @elseif(! request()->is('dashboard'))
+                    <svg class="w-4 h-4 text-slate-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                    </svg>
+                    <span class="text-slate-700 font-medium">@yield('header')</span>
+                @endif
+            </nav>
+
             @yield('content')
         </main>
     </div>
 
+    @stack('scripts')
 </body>
 </html>

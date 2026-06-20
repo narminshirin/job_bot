@@ -23,7 +23,7 @@ class SubscriberAdminController extends Controller
             });
         }
 
-        $subscribers = $query->latest()->paginate(20)->withQueryString();
+        $subscribers = $query->latest()->paginate(10)->withQueryString();
 
         $totalCount    = Subscriber::count();
         $activeCount   = Subscriber::where('active', true)->count();

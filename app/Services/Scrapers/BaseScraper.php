@@ -2,6 +2,7 @@
 
 namespace App\Services\Scrapers;
 
+use App\Services\JobRelevanceFilter;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
 use Illuminate\Support\Facades\Log;
@@ -10,8 +11,12 @@ abstract class BaseScraper
 {
     protected Client $client;
 
+    protected JobRelevanceFilter $filter;
+
     public function __construct()
     {
+        $this->filter = new JobRelevanceFilter();
+
         $this->client = new Client([
             'timeout' => 30,
             'verify' => false,
@@ -36,26 +41,13 @@ abstract class BaseScraper
         }
     }
 
+    /**
+     * Elan PHP/Laravel fokusuna uyğundurmu (Symfony-only / Magento / Moodle / CakePHP
+     * və qeyri-PHP xaric). Bütün scraper-lər eyni qaydadan istifadə etsin deyə
+     * {@see JobRelevanceFilter}-ə yönləndirir.
+     */
     protected function isPhpLaravelJob(string $title, string $description = ''): bool
     {
-        $keywords = [
-            'php', 'laravel', 'symfony', 'wordpress',
-            'backend developer', 'back-end developer', 'backend engineer',
-            'web developer', 'php developer',
-            'full stack', 'fullstack', 'full-stack',
-            'devops', 'dev ops', 'site reliability', 'sre',
-            'docker', 'kubernetes', 'ci/cd', 'jenkins',
-            'linux administrator', 'system administrator',
-        ];
-
-        $text = strtolower($title . ' ' . $description);
-
-        foreach ($keywords as $keyword) {
-            if (str_contains($text, $keyword)) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->filter->isRelevant($title, $description);
     }
 }

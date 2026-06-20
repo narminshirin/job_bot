@@ -5,7 +5,7 @@
 @section('subheader', 'Bot statistikası və son fəaliyyət')
 
 @section('header-actions')
-    <a href="{{ url('/admin/vacancies') }}"
+    <a href="{{ url('/admin/vacancies?scope=all') }}"
        class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors">
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
@@ -17,10 +17,11 @@
 @section('content')
 
 {{-- Stats Grid --}}
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 mb-8">
 
     {{-- Total Vacancies --}}
-    <div class="bg-white rounded-xl border border-slate-200 p-5 flex items-start gap-4">
+    <a href="{{ url('/admin/vacancies?scope=all') }}"
+       class="group bg-white rounded-xl border border-slate-200 p-5 flex items-start gap-4 hover:border-blue-300 hover:shadow-sm transition">
         <div class="w-11 h-11 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
@@ -28,12 +29,13 @@
         </div>
         <div>
             <div class="text-2xl font-bold text-slate-900">{{ number_format($stats['total_vacancies']) }}</div>
-            <div class="text-sm text-slate-500 mt-0.5">Toplam Vakansiya</div>
+            <div class="text-sm text-slate-500 mt-0.5 group-hover:text-blue-600 transition-colors">Toplam Vakansiya</div>
         </div>
-    </div>
+    </a>
 
     {{-- Sent --}}
-    <div class="bg-white rounded-xl border border-slate-200 p-5 flex items-start gap-4">
+    <a href="{{ url('/admin/vacancies?scope=all&sent=yes') }}"
+       class="group bg-white rounded-xl border border-slate-200 p-5 flex items-start gap-4 hover:border-green-300 hover:shadow-sm transition">
         <div class="w-11 h-11 rounded-xl bg-green-100 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -41,17 +43,18 @@
         </div>
         <div>
             <div class="text-2xl font-bold text-slate-900">{{ number_format($stats['sent_vacancies']) }}</div>
-            <div class="text-sm text-slate-500 mt-0.5">Göndərilmiş</div>
+            <div class="text-sm text-slate-500 mt-0.5 group-hover:text-green-600 transition-colors">Göndərilmiş</div>
             @if($stats['total_vacancies'] > 0)
                 <div class="text-xs text-green-600 mt-1">
                     {{ round($stats['sent_vacancies'] / $stats['total_vacancies'] * 100) }}% göndərildi
                 </div>
             @endif
         </div>
-    </div>
+    </a>
 
     {{-- Unsent --}}
-    <div class="bg-white rounded-xl border border-slate-200 p-5 flex items-start gap-4">
+    <a href="{{ url('/admin/vacancies?scope=all&sent=no') }}"
+       class="group bg-white rounded-xl border border-slate-200 p-5 flex items-start gap-4 hover:border-amber-300 hover:shadow-sm transition">
         <div class="w-11 h-11 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -59,15 +62,59 @@
         </div>
         <div>
             <div class="text-2xl font-bold text-slate-900">{{ number_format($stats['unsent_vacancies']) }}</div>
-            <div class="text-sm text-slate-500 mt-0.5">Gözləyən</div>
+            <div class="text-sm text-slate-500 mt-0.5 group-hover:text-amber-600 transition-colors">Göndərilməmiş</div>
             @if($stats['unsent_vacancies'] > 0)
-                <div class="text-xs text-amber-600 mt-1">Göndərilməyib</div>
+                <div class="text-xs text-amber-600 mt-1">Kanallara göndərilməyi gözləyir</div>
             @endif
         </div>
-    </div>
+    </a>
+
+    {{-- Viewed --}}
+    <a href="{{ url('/admin/vacancies?scope=all&viewed=yes') }}"
+       class="group bg-white rounded-xl border border-slate-200 p-5 flex items-start gap-4 hover:border-slate-300 hover:shadow-sm transition">
+        <div class="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+            </svg>
+        </div>
+        <div>
+            <div class="text-2xl font-bold text-slate-900">{{ number_format($stats['viewed_vacancies']) }}</div>
+            <div class="text-sm text-slate-500 mt-0.5 group-hover:text-slate-700 transition-colors">Baxılmış</div>
+        </div>
+    </a>
+
+    {{-- Unviewed (yalnız PHP/Laravel relevant queue) --}}
+    <a href="{{ url('/admin/vacancies?scope=all&relevant=yes&viewed=no') }}"
+       class="group bg-white rounded-xl border border-slate-200 p-5 flex items-start gap-4 hover:border-rose-300 hover:shadow-sm transition">
+        <div class="w-11 h-11 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+            </svg>
+        </div>
+        <div>
+            <div class="text-2xl font-bold text-slate-900">{{ number_format($stats['unviewed_vacancies']) }}</div>
+            <div class="text-sm text-slate-500 mt-0.5 group-hover:text-rose-600 transition-colors">Baxılmamış</div>
+        </div>
+    </a>
+
+    {{-- Applied --}}
+    <a href="{{ url('/admin/vacancies?scope=all&applied=yes') }}"
+       class="group bg-white rounded-xl border border-slate-200 p-5 flex items-start gap-4 hover:border-indigo-300 hover:shadow-sm transition">
+        <div class="w-11 h-11 rounded-xl bg-indigo-100 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7l-2 2-1-1"/>
+            </svg>
+        </div>
+        <div>
+            <div class="text-2xl font-bold text-slate-900">{{ number_format($stats['applied_vacancies']) }}</div>
+            <div class="text-sm text-slate-500 mt-0.5 group-hover:text-indigo-600 transition-colors">Apply edilmiş</div>
+        </div>
+    </a>
 
     {{-- Active Subscribers --}}
-    <div class="bg-white rounded-xl border border-slate-200 p-5 flex items-start gap-4">
+    <a href="{{ url('/admin/subscribers') }}"
+       class="group bg-white rounded-xl border border-slate-200 p-5 flex items-start gap-4 hover:border-purple-300 hover:shadow-sm transition">
         <div class="w-11 h-11 rounded-xl bg-purple-100 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -75,14 +122,14 @@
         </div>
         <div>
             <div class="text-2xl font-bold text-slate-900">{{ number_format($stats['active_subscribers']) }}</div>
-            <div class="text-sm text-slate-500 mt-0.5">Aktiv Abunəçi</div>
+            <div class="text-sm text-slate-500 mt-0.5 group-hover:text-purple-600 transition-colors">Aktiv Abunəçi</div>
             @if($stats['total_subscribers'] > $stats['active_subscribers'])
                 <div class="text-xs text-slate-400 mt-1">
                     {{ $stats['total_subscribers'] }} ümumi
                 </div>
             @endif
         </div>
-    </div>
+    </a>
 </div>
 
 {{-- Secondary stats --}}
@@ -117,7 +164,8 @@
                         'jobsearch.az' => 'bg-emerald-500',
                         'hellojob.az' => 'bg-purple-500',
                         'isbazar.az' => 'bg-orange-500',
-                        'linkedin' => 'bg-sky-500',
+                        'linkedin.com' => 'bg-sky-500',
+                        'djinni.co' => 'bg-rose-500',
                     ];
                     $total = $sourceStats->sum('count');
                 @endphp
@@ -143,82 +191,15 @@
     </div>
 </div>
 
-{{-- Recent Vacancies --}}
-<div class="bg-white rounded-xl border border-slate-200">
-    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-        <h3 class="font-semibold text-slate-800">Son Vakansiyalar</h3>
-        <a href="{{ url('/admin/vacancies') }}"
-           class="text-sm text-blue-600 hover:text-blue-700 font-medium">
-            Hamısına bax →
-        </a>
-    </div>
-
-    @if($recentVacancies->isEmpty())
-        <div class="px-6 py-12 text-center">
-            <svg class="w-10 h-10 text-slate-300 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
-            </svg>
-            <p class="text-slate-400 text-sm">Hələ vakansiya yoxdur</p>
-        </div>
-    @else
-        <div class="overflow-x-auto">
-            <table class="w-full">
-                <thead>
-                    <tr class="border-b border-slate-100">
-                        <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">Başlıq</th>
-                        <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3 hidden md:table-cell">Şirkət</th>
-                        <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3 hidden lg:table-cell">Mənbə</th>
-                        <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">Status</th>
-                        <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3 hidden xl:table-cell">Tarix</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-50">
-                    @foreach($recentVacancies as $vacancy)
-                        <tr class="hover:bg-slate-50 transition-colors">
-                            <td class="px-6 py-4">
-                                <div class="font-medium text-slate-900 text-sm truncate max-w-xs">{{ $vacancy->title }}</div>
-                                @if($vacancy->location)
-                                    <div class="text-xs text-slate-400 mt-0.5">{{ $vacancy->location }}</div>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4 hidden md:table-cell">
-                                <div class="text-sm text-slate-600">{{ $vacancy->company ?: '—' }}</div>
-                            </td>
-                            <td class="px-6 py-4 hidden lg:table-cell">
-                                @php
-                                    $badgeColors = [
-                                        'boss.az' => 'bg-blue-100 text-blue-700',
-                                        'jobsearch.az' => 'bg-emerald-100 text-emerald-700',
-                                        'hellojob.az' => 'bg-purple-100 text-purple-700',
-                                        'isbazar.az' => 'bg-orange-100 text-orange-700',
-                                        'linkedin' => 'bg-sky-100 text-sky-700',
-                                    ];
-                                    $badge = $badgeColors[$vacancy->source] ?? 'bg-slate-100 text-slate-700';
-                                @endphp
-                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium {{ $badge }}">
-                                    {{ $vacancy->source }}
-                                </span>
-                            </td>
-                            <td class="px-6 py-4">
-                                @if($vacancy->sent)
-                                    <span class="inline-flex items-center gap-1 text-xs text-green-700">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Göndərildi
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1 text-xs text-amber-700">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Gözləyir
-                                    </span>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4 hidden xl:table-cell">
-                                <div class="text-xs text-slate-400">{{ $vacancy->created_at->diffForHumans() }}</div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    @endif
+{{-- Baxılmamış PHP/Laravel vakansiyaları — prioritetə görə --}}
+<div class="flex items-center justify-between mb-4">
+    <h3 class="font-semibold text-slate-800">Baxılmamış vakansiyalar</h3>
+    <a href="{{ url('/admin/vacancies?scope=all') }}"
+       class="text-sm text-blue-600 hover:text-blue-700 font-medium">
+        Hamısına bax →
+    </a>
 </div>
+
+@include('vacancies._table')
 
 @endsection

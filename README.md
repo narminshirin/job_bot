@@ -1,58 +1,161 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# HirePath — Job Aggregation & Multi-Channel Recruitment Bot (Laravel 13)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+> A backend that **scrapes multiple job boards**, classifies each posting by tech-stack relevance and remote eligibility, and **broadcasts matches across Telegram, Email and WhatsApp** — with an interactive Telegram bot, a scheduled scrape/notify pipeline and an admin dashboard. Built to surface remote PHP/Laravel roles open to candidates in Azerbaijan.
+
+<p>
+  <img alt="PHP" src="https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white">
+  <img alt="Laravel" src="https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white">
+  <img alt="Telegram" src="https://img.shields.io/badge/Telegram-Bot%20API-26A5E4?logo=telegram&logoColor=white">
+  <img alt="WhatsApp" src="https://img.shields.io/badge/WhatsApp-Notifications-25D366?logo=whatsapp&logoColor=white">
+  <img alt="Web Scraping" src="https://img.shields.io/badge/Scraping-Symfony%20DomCrawler-000000?logo=symfony&logoColor=white">
+  <img alt="Queue" src="https://img.shields.io/badge/Queue%20%26%20Scheduler-Laravel-FF2D20?logo=laravel&logoColor=white">
 </p>
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## The problem it solves
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Relevant remote jobs are scattered across many boards, buried under on-site and off-stack noise, and gone by the time you check manually. HirePath automates the whole funnel: it **harvests** postings from several sources on a schedule, runs each through a **relevance & remote-eligibility classifier** (is it really PHP/Laravel? is it truly remote? can someone in Azerbaijan actually take it?), de-duplicates and persists them, then **pushes only the qualifying roles** to subscribers on their channel of choice. An admin dashboard tracks what was found, sent, viewed and applied to.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Senior backend skills demonstrated
 
-## Learning Laravel
+- **Resilient web scraping** — an abstract `BaseScraper` (Guzzle + browser-like headers, timeouts, graceful failure) with per-site implementations parsing real HTML via Symfony DomCrawler / CSS selectors. Dead/anti-bot sources are isolated so one broken board never breaks the run.
+- **Domain classification engine** — a single `JobRelevanceFilter` (one source of truth, reused by every scraper, the aggregator service and a `bot:reclassify` command) encoding non-trivial rules: PHP/Laravel signals, excluded stacks, remote vs hybrid vs on-site, worldwide / EMEA / Europe / country-restricted detection, Azerbaijan eligibility, a `needs_review` fallback for ambiguous geography, and a seniority-weighted priority score.
+- **Multi-channel notification fan-out** — Telegram (per-subscriber + channel broadcast), Email (queued Mailable) and WhatsApp, each with rate-limit-aware pacing and per-channel error isolation.
+- **Interactive bot** — a webhook-driven Telegram bot with a command router (`/start`, `/stop`, `/help`, `/latest`, `/email`, `/whatsapp`) that manages subscriptions and per-user delivery preferences.
+- **Scheduled pipelines** — Laravel scheduler runs `bot:fetch` every two hours and `bot:send` five minutes later; idempotent "unsent / viewed / applied" state prevents duplicate delivery.
+- **Pragmatic data modelling** — rich query scopes (`featured`, `available`, `needsReview`, `seniority`, `unsent`) and additive migrations that evolve the schema as classification logic grows.
+- **Server-rendered admin UI** — Blade + Tailwind (Vite) dashboard with view/applied tracking, plus correct CSRF exemption for the inbound Telegram webhook.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+---
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Tech stack
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+| Layer | Technology |
+|-------|-----------|
+| Language / Framework | PHP 8.3+, Laravel 13 |
+| Scraping | `guzzlehttp/guzzle`, `symfony/dom-crawler`, `symfony/css-selector` |
+| Messaging | Telegram Bot API (`irazasyed/telegram-bot-sdk` + raw API), WhatsApp (`kstmostofa/laravel-whatsapp`), SMTP email |
+| Queue & scheduler | Laravel database queue + scheduler |
+| Persistence | SQLite (default) / MySQL |
+| Frontend | Blade + Tailwind CSS via Vite |
 
-## Agentic Development
+---
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Architecture
 
-```bash
-composer require laravel/boost --dev
+```
+  Laravel Scheduler (every 2h)
+        │
+        ▼
+  bot:fetch ─────────────► JobScraperService
+                               │  iterates registered scrapers
+        ┌──────────────────────┼───────────────────────────┐
+        ▼                      ▼                            ▼
+  JobsearchAzScraper     HelloJobScraper   LinkedInScraper / DjinniScraper …
+        │  (extends BaseScraper: Guzzle + DomCrawler)
+        ▼
+  JobRelevanceFilter   ── stack relevance + remote eligibility + priority score
+        │
+        ▼
+  Vacancy (DB)         ── de-duplicated, classified, scoped (unsent/featured/…)
+        │
+  bot:send (2h + 5m)   ── only unsent + qualifying
+        │
+        ├──► TelegramService  → subscribers + channel
+        ├──► Mail (VacancyNotification)
+        └──► WhatsApp
 
-php artisan boost:install
+  Inbound:  POST /webhook/telegram → TelegramWebhookController → command router
+  Admin:    /dashboard · /admin/vacancies · /admin/subscribers  (Blade + Tailwind)
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+The classifier is the architectural keystone: scrapers, the aggregator and the reclassify command all delegate to it, so relevance rules live in exactly one place.
 
-## Contributing
+---
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Key features
 
-## Code of Conduct
+- **Multi-source scraping** — pluggable scrapers for jobsearch.az, hellojob.az, LinkedIn and Djinni (boss.az / isbazar isolated when unavailable); add a board by extending `BaseScraper`.
+- **Relevance & remote classification** — keeps only PHP/Laravel + fully-remote + Azerbaijan-eligible roles; flags ambiguous geography for manual review; scores seniority/priority.
+- **Telegram bot** — subscribe/unsubscribe, browse latest roles, and opt into Email/WhatsApp delivery, all via chat commands; HTML-formatted job cards.
+- **Channel broadcast** — posts to a configured Telegram channel in addition to direct subscribers.
+- **Email & WhatsApp** — queued email Mailable and optional WhatsApp Web delivery, each independently toggleable.
+- **Scheduled automation** — hands-off fetch → classify → notify loop with duplicate-safe state.
+- **Admin dashboard** — vacancy list with source/seniority/remote metadata, open/applied/viewed tracking, and a subscriber view.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## Routes overview
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Method | Route | Description |
+|--------|-------|-------------|
+| `GET`   | `/` | Landing page |
+| `GET`   | `/dashboard` | Stats dashboard |
+| `GET`   | `/admin/vacancies` | Admin vacancy list (featured/filtered) |
+| `GET`   | `/admin/vacancies/{vacancy}/open` | Open + mark viewed |
+| `PATCH` | `/admin/vacancies/{vacancy}/applied` | Toggle applied status |
+| `GET`   | `/admin/subscribers` | Subscriber list |
+| `POST`  | `/webhook/telegram` | Inbound Telegram bot webhook (CSRF-exempt) |
+
+### Artisan commands
+
+```bash
+php artisan bot:fetch            # scrape all sources, classify, persist new vacancies
+php artisan bot:send             # broadcast unsent vacancies (Telegram + Email + WhatsApp)
+php artisan bot:reclassify       # re-run the relevance/remote classifier over stored vacancies
+php artisan bot:set-webhook      # register the Telegram webhook URL
+```
+
+---
+
+## Installation & setup
+
+**Requirements:** PHP 8.3+, Composer 2, Node.js (Vite assets), and a Telegram bot token (from @BotFather).
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+
+npm install && npm run build      # or: npm run dev
+
+# Run the scheduler + queue worker (or use `composer dev` for an all-in-one dev loop)
+php artisan schedule:work
+php artisan queue:work
+
+# Register the Telegram webhook (public HTTPS URL required)
+php artisan bot:set-webhook
+```
+
+In production the scheduler runs from cron (`* * * * * php artisan schedule:run`), driving `bot:fetch` / `bot:send` automatically.
+
+---
+
+## Environment variables (`.env.example`)
+
+| Variable | Description |
+|----------|-------------|
+| `DB_CONNECTION` | `sqlite` (default) or `mysql` |
+| `QUEUE_CONNECTION` | `database` — queued mail / async work |
+| `TELEGRAM_BOT_TOKEN` | Bot token from @BotFather |
+| `TELEGRAM_CHANNEL_ID` | Channel to broadcast vacancies to |
+| `MAIL_MAILER` / `MAIL_HOST` / `MAIL_PORT` | SMTP transport for email notifications |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | SMTP credentials (use an app password) |
+| `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME` | Email sender identity |
+| `WHATSAPP_WEB_ENABLED` | Toggle WhatsApp delivery on/off |
+| `WHATSAPP_WEB_HOST` / `_PORT` / `_TOKEN` | WhatsApp Web gateway connection |
+| `APP_URL` | Public URL — used to build the Telegram webhook endpoint |
+
+> `.env` and `*.log` are git-ignored. The committed `.env.example` contains **placeholders only** — no real tokens or credentials.
+
+---
+
+## Advanced concepts demonstrated
+
+Web scraping (Guzzle + **Symfony DomCrawler / CSS selectors**) with an extensible `BaseScraper` abstraction · domain-driven **relevance & remote-eligibility classification** (single source of truth) · **Telegram Bot API** (webhook ingestion + command routing + channel broadcast) · **multi-channel notification fan-out** (Telegram / Email / WhatsApp) with rate-limit pacing and per-channel error isolation · **Laravel scheduler & queues** for an automated fetch→classify→notify pipeline · queued Mailables · idempotent delivery state · Eloquent query scopes & incremental migrations · Blade + Tailwind admin dashboard · secure webhook handling (targeted CSRF exemption).
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT

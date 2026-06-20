@@ -11,12 +11,36 @@ class VacancyAdminController extends Controller
     {
         $query = Vacancy::query();
 
+        // Standart görünüş ("featured"): yalnız PHP/Laravel fokuslu remote elanlar.
+        // ?scope=all bütün scraped elanları (AZ on-site, irrelevant və s.) göstərir.
+        $scope = $request->get('scope') === 'all' ? 'all' : 'featured';
+        if ($scope === 'featured') {
+            $query->where('relevant', true)->where('remote', true);
+        }
+
+        if ($request->filled('seniority')) {
+            $query->where('seniority', $request->seniority);
+        }
+
         if ($request->filled('source')) {
             $query->where('source', $request->source);
         }
 
         if ($request->filled('sent')) {
             $query->where('sent', $request->sent === 'yes');
+        }
+
+        if ($request->filled('viewed')) {
+            $query->where('viewed', $request->viewed === 'yes');
+        }
+
+        // ?relevant=yes — yalnız PHP/Laravel fokuslu elanlar (remote tələbi olmadan).
+        if ($request->filled('relevant')) {
+            $query->where('relevant', $request->relevant === 'yes');
+        }
+
+        if ($request->filled('applied')) {
+            $query->where('applied', $request->applied === 'yes');
         }
 
         if ($request->filled('search')) {
@@ -27,10 +51,44 @@ class VacancyAdminController extends Controller
             });
         }
 
-        $vacancies = $query->latest()->paginate(20)->withQueryString();
+        // Senior/Mid Laravel + remote + USD/EUR əvvəl gəlsin deyə prioritetə görə sıralanır.
+        $vacancies = $query->orderByDesc('priority_score')->latest()->paginate(10)->withQueryString();
 
         $sources = Vacancy::distinct()->orderBy('source')->pluck('source');
 
-        return view('vacancies.index', compact('vacancies', 'sources'));
+        return view('vacancies.index', compact('vacancies', 'sources', 'scope'));
+    }
+
+    /**
+     * Mark the vacancy as viewed, then redirect to the original posting.
+     */
+    public function open(Vacancy $vacancy)
+    {
+        $vacancy->markViewed();
+
+        return redirect()->away($vacancy->url);
+    }
+
+    /**
+     * Toggle the "applied" flag for a vacancy.
+     */
+    public function toggleApplied(Request $request, Vacancy $vacancy)
+    {
+        $applied = ! $vacancy->applied;
+
+        $vacancy->forceFill([
+            'applied' => $applied,
+            'applied_at' => $applied ? now() : null,
+        ])->save();
+
+        // AJAX sorğusu üçün JSON qaytar (səhifəni yeniləmədən, ona görə sürətli)
+        if ($request->wantsJson()) {
+            return response()->json([
+                'applied' => $vacancy->applied,
+                'applied_at' => optional($vacancy->applied_at)->format('d M Y, H:i'),
+            ]);
+        }
+
+        return back();
     }
 }

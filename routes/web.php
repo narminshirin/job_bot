@@ -14,6 +14,8 @@ Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/vacancies', [VacancyAdminController::class, 'index'])->name('vacancies.index');
+    Route::get('/vacancies/{vacancy}/open', [VacancyAdminController::class, 'open'])->name('vacancies.open');
+    Route::patch('/vacancies/{vacancy}/applied', [VacancyAdminController::class, 'toggleApplied'])->name('vacancies.toggle-applied');
     Route::get('/subscribers', [SubscriberAdminController::class, 'index'])->name('subscribers.index');
 });
 
