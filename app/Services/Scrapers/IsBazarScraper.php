@@ -7,6 +7,11 @@ class IsBazarScraper extends BaseScraper
     private const BASE_URL  = 'https://isbazar.az';
     private const MAX_PAGES = 15;
 
+    public function name(): string
+    {
+        return 'isbazar.az';
+    }
+
     public function fetch(): array
     {
         $vacancies = [];
@@ -55,10 +60,6 @@ class IsBazarScraper extends BaseScraper
                         continue;
                     }
 
-                    if (!$this->isPhpLaravelJob($title)) {
-                        continue;
-                    }
-
                     $fullUrl = str_starts_with($link, 'http')
                         ? $link
                         : self::BASE_URL . '/' . ltrim($link, '/');
@@ -78,8 +79,6 @@ class IsBazarScraper extends BaseScraper
                 if ($found === 0) {
                     break;
                 }
-
-                sleep(1);
             }
         }
 

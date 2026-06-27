@@ -7,6 +7,11 @@ class HelloJobScraper extends BaseScraper
     private const BASE_URL  = 'https://www.hellojob.az';
     private const MAX_PAGES = 20;
 
+    public function name(): string
+    {
+        return 'hellojob.az';
+    }
+
     public function fetch(): array
     {
         $vacancies = [];
@@ -41,10 +46,6 @@ class HelloJobScraper extends BaseScraper
                     continue;
                 }
 
-                if (!$this->isPhpLaravelJob($title)) {
-                    continue;
-                }
-
                 $cleanUrl = strtok($link, '?');
 
                 $vacancies[$cleanUrl] = [
@@ -62,8 +63,6 @@ class HelloJobScraper extends BaseScraper
                 // Bu səhifədə uyğun vakansiya yox, amma 3 səhifəyə qədər davam et
                 continue;
             }
-
-            sleep(1);
         }
 
         return array_values($vacancies);

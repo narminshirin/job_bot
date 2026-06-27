@@ -14,6 +14,11 @@ class BossAzScraper extends BaseScraper
     ];
     private const MAX_PAGES = 8;
 
+    public function name(): string
+    {
+        return 'boss.az';
+    }
+
     public function fetch(): array
     {
         $vacancies = [];
@@ -35,7 +40,7 @@ class BossAzScraper extends BaseScraper
                         $titleNode = $node->filter('.results-i-title');
                         $title = $titleNode->count() ? trim($titleNode->text()) : '';
 
-                        if (!$title || !$this->isPhpLaravelJob($title)) {
+                        if (!$title) {
                             return;
                         }
 
@@ -70,8 +75,6 @@ class BossAzScraper extends BaseScraper
                 if ($found === 0) {
                     break;
                 }
-
-                sleep(1);
             }
         }
 

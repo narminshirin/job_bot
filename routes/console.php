@@ -8,9 +8,8 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Hər 2 saatda vakansiyaları çək və abunəçilərə göndər
-// Hər 2 saatda vakansiyaları çək
-Schedule::command('bot:fetch')->everyTwoHours();
+// Hər 30 dəqiqədən bir bütün mənbələrdən vakansiyaları çək
+Schedule::command('bot:fetch')->everyThirtyMinutes();
 
-// Fetch-dən 5 dəq sonra abunəçilərə göndər
-Schedule::command('bot:send')->cron('5 */2 * * *');
+// Hər fetch-dən 5 dəq sonra abunəçilərə göndər (:05 və :35)
+Schedule::command('bot:send')->cron('5,35 * * * *');

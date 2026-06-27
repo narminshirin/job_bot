@@ -19,7 +19,8 @@ class SendVacancies extends Command
 {
     public function handle(TelegramService $telegram): int
     {
-        $vacancies = Vacancy::unsent()->latest()->get();
+        // Onsite/hybrid elanlar broadcast olunmur (remote-first qaydası).
+        $vacancies = Vacancy::remoteFirst()->unsent()->latest()->get();
 
         if ($vacancies->isEmpty()) {
             $this->info('Göndəriləcək yeni vakansiya yoxdur.');

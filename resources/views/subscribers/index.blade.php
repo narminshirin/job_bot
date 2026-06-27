@@ -122,13 +122,14 @@
                                             {{ $subscriber->first_name ?: ($subscriber->username ?: 'İsimsiz') }}
                                         </div>
                                         @if($subscriber->username)
-                                            <div class="text-xs text-blue-500 mt-0.5">@{{ $subscriber->username }}</div>
+                                            <div class="text-xs text-blue-500 mt-0.5">{{ '@'.$subscriber->username }}</div>
                                         @endif
                                     </div>
                                 </div>
                             </td>
                             <td class="px-6 py-4 hidden sm:table-cell">
-                                <code class="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-mono">
+                                <code class="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-mono blur-sm select-none hover:blur-none hover:select-text transition-all duration-200 cursor-pointer"
+                                      title="Görmək üçün üzərinə gəlin">
                                     {{ $subscriber->chat_id }}
                                 </code>
                             </td>

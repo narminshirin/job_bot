@@ -13,19 +13,19 @@ class DashboardController extends Controller
             'total_vacancies'    => Vacancy::count(),
             'sent_vacancies'     => Vacancy::where('sent', true)->count(),
             'unsent_vacancies'   => Vacancy::where('sent', false)->count(),
-            'viewed_vacancies'   => Vacancy::where('viewed', true)->count(),
-            // "Baxılmamış" = yalnız PHP/Laravel (relevant) növbəsi — aşağıdakı siyahı ilə eyni dəst.
-            'unviewed_vacancies' => Vacancy::where('relevant', true)->where('viewed', false)->count(),
+            // "Baxılmamış" = yalnız PHP/Laravel (relevant), onsite/hybrid xaric — aşağıdakı siyahı ilə eyni dəst.
+            'unviewed_vacancies' => Vacancy::remoteFirst()->where('relevant', true)->where('viewed', false)->count(),
             'applied_vacancies'  => Vacancy::where('applied', true)->count(),
             'total_subscribers'  => Subscriber::count(),
             'active_subscribers' => Subscriber::where('active', true)->count(),
             'today_vacancies'    => Vacancy::whereDate('created_at', today())->count(),
         ];
 
-        // Dashboard yalnız baxılmamış PHP/Laravel elanlarını göstərir (prioritetə görə).
-        // Yuxarıdakı "Baxılmamış" stat kartı ilə (unviewed_vacancies) eyni dəsti verir.
+        // Dashboard yalnız baxılmamış PHP/Laravel remote elanlarını göstərir (prioritetə görə).
+        // Onsite/hybrid çıxarılır. Yuxarıdakı "Baxılmamış" stat kartı ilə eyni dəsti verir.
         // Açılan (baxılan) elan siyahıdan düşür — bu, "baxılacaq işlər" növbəsidir.
-        $vacancies = Vacancy::where('relevant', true)
+        $vacancies = Vacancy::remoteFirst()
+            ->where('relevant', true)
             ->where('viewed', false)
             ->orderByDesc('priority_score')
             ->latest()

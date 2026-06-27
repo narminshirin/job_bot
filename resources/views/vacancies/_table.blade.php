@@ -44,7 +44,8 @@
                         <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">Vakansiya</th>
                         <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3 hidden md:table-cell">Şirkət / Yer</th>
                         <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3 hidden sm:table-cell">Maaş</th>
-                        <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">Mənbə</th>
+                        {{-- TEMPORARY: screenshot üçün gizlədildi — geri qaytarmaq üçün şərhi sil --}}
+                        {{-- <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">Mənbə</th> --}}
                         <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">Status</th>
                         <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">Apply</th>
                         <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3 hidden lg:table-cell">Tarix</th>
@@ -93,11 +94,14 @@
                             <td class="px-6 py-4 hidden sm:table-cell">
                                 <div class="text-sm text-slate-600">{{ $vacancy->salary ?: '—' }}</div>
                             </td>
+                            {{-- TEMPORARY: screenshot üçün gizlədildi — geri qaytarmaq üçün şərhi sil --}}
+                            {{--
                             <td class="px-6 py-4">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium {{ $badgeColors[$vacancy->source] ?? 'bg-slate-100 text-slate-700' }}">
                                     {{ $vacancy->source }}
                                 </span>
                             </td>
+                            --}}
                             <td class="px-6 py-4">
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     @if($vacancy->sent)

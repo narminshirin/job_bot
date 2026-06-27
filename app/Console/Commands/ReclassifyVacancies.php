@@ -3,16 +3,16 @@
 namespace App\Console\Commands;
 
 use App\Models\Vacancy;
-use App\Services\JobRelevanceFilter;
+use App\Services\JobClassifier;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('bot:reclassify')]
-#[Description('Mövcud vakansiyaları PHP/Laravel relevant/remote/seniority/priority_score sahələrinə görə yenidən təsnif edir')]
+#[Description('Mövcud vakansiyaları relevant/remote/workplace_type/is_az_related/seniority/priority_score sahələrinə görə yenidən təsnif edir')]
 class ReclassifyVacancies extends Command
 {
-    public function handle(JobRelevanceFilter $filter): int
+    public function handle(JobClassifier $classifier): int
     {
         $total     = Vacancy::count();
         $relevant  = 0;
@@ -21,9 +21,9 @@ class ReclassifyVacancies extends Command
 
         $this->info("{$total} vakansiya yenidən təsnif edilir...");
 
-        Vacancy::query()->chunkById(200, function ($vacancies) use ($filter, &$relevant, &$remote, &$processed) {
+        Vacancy::query()->chunkById(200, function ($vacancies) use ($classifier, &$relevant, &$remote, &$processed) {
             foreach ($vacancies as $vacancy) {
-                $class = $filter->classify($vacancy->only(['title', 'description', 'location', 'salary']));
+                $class = $classifier->classify($vacancy->only(['title', 'company', 'description', 'location', 'salary']));
 
                 $vacancy->forceFill($class)->save();
 

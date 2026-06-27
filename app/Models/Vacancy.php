@@ -14,14 +14,19 @@ class Vacancy extends Model
         'salary',
         'url',
         'source',
+        'fingerprint',
         'relevant',
         'remote',
         'workplace_type',
         'remote_eligibility',
         'is_available_for_azerbaijan',
+        'is_az_related',
         'needs_review',
         'seniority',
         'priority_score',
+        'english_level',
+        'salary_min',
+        'posted_at',
         'sent',
         'viewed',
         'viewed_at',
@@ -33,8 +38,11 @@ class Vacancy extends Model
         'relevant' => 'boolean',
         'remote' => 'boolean',
         'is_available_for_azerbaijan' => 'boolean',
+        'is_az_related' => 'boolean',
         'needs_review' => 'boolean',
         'priority_score' => 'integer',
+        'salary_min' => 'integer',
+        'posted_at' => 'datetime',
         'sent' => 'boolean',
         'viewed' => 'boolean',
         'viewed_at' => 'datetime',
@@ -57,6 +65,15 @@ class Vacancy extends Model
             ->where('remote', true)
             ->orderByDesc('priority_score')
             ->latest();
+    }
+
+    /**
+     * Onsite/hybrid elanları çıxarır — yalnız remote və qeyri-müəyyən (review)
+     * elanlar qalır. JobPolicyEngine-dəki remote-first qaydası ilə eyni semantika.
+     */
+    public function scopeRemoteFirst($query)
+    {
+        return $query->whereNotIn('workplace_type', ['onsite', 'hybrid']);
     }
 
     public function scopeSeniority($query, string $level)
@@ -83,6 +100,14 @@ class Vacancy extends Model
     public function scopeNeedsReview($query)
     {
         return $query->where('needs_review', true);
+    }
+
+    /**
+     * Azərbaycanla bağlı elanlar (location/şirkət AZ).
+     */
+    public function scopeAzRelated($query)
+    {
+        return $query->where('is_az_related', true);
     }
 
     public function scopeApplied($query)

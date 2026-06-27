@@ -9,21 +9,21 @@ namespace App\Services;
  * qaydalardan istifadə etsin deyə burada saxlanılır.
  *
  * Qaydalar:
- *  - Elan ən azı bir PHP/Laravel işarəsi ehtiva etməlidir (qeyri-PHP xaric).
- *  - Symfony-only (Laravel qeyd olunmadan) və Magento/Moodle/CakePHP/... xaric.
- *  - Yalnız tam REMOTE elanlar saxlanılır — on-site və hybrid xaric.
- *  - Yalnız Azərbaycandan işləməyə açıq remote elanlar uyğun sayılır.
+ *  - Elan ən azı bir PHP/Laravel/Symfony işarəsi ehtiva etməlidir (qeyri-PHP xaric).
+ *  - Magento/Moodle/CakePHP/... xaric. Symfony elanları artıq qəbul olunur.
+ *  - Yalnız tam REMOTE elanlar saxlanılır — on-site/hybrid xaric (Azərbaycan yerli elanları istisna).
+ *  - Yalnız Azərbaycandan işləməyə açıq elanlar uyğun sayılır.
  *  - Coğrafi məhdudiyyət aydın deyilsə, elan needs_review kimi işarələnir.
  *  - Senior və Mid Laravel + remote + USD/EUR maaşlı beynəlxalq elanlar yuxarı sıralanır.
  */
 class JobRelevanceFilter
 {
-    /** Elanı PHP/Laravel elanı edən işarələr. Ən azı biri tələb olunur. */
-    private const PHP_SIGNALS = ['php', 'laravel'];
+    /** Elanı PHP elanı edən işarələr (Symfony PHP framework-üdür). Ən azı biri tələb olunur. */
+    private const PHP_SIGNALS = ['php', 'laravel', 'symfony'];
 
     /**
-     * Əsas stack-i bunlardan biri olan elanlar Laravel-yönümlü sayılmır və xaric edilir.
-     * Symfony burada YOXDUR — o, ayrıca (Laravel ilə birlikdə olmadıqda) idarə olunur.
+     * Əsas stack-i bunlardan biri olan elanlar PHP/Laravel-yönümlü sayılmır və xaric edilir.
+     * Symfony burada YOXDUR — Symfony elanları artıq qəbul olunur.
      */
     private const EXCLUDED_STACKS = [
         'magento', 'moodle', 'cakephp', 'cake php',
@@ -74,6 +74,19 @@ class JobRelevanceFilter
     /** Azərbaycan işarələri. */
     private const AZ_SIGNALS = ['azerbaijan', 'azərbaycan', 'azerbaycan', 'baku', 'bakı', 'baki'];
 
+    /** Gambling / iGaming domeni işarələri (per-source rich filtr üçün). */
+    private const GAMBLING_SIGNALS = [
+        'gambling', 'igaming', 'i-gaming', 'betting', 'casino',
+        'bookmaker', 'sportsbook', 'wagering', 'sports betting',
+    ];
+
+    /** EU-only / iş icazəsi məhdudiyyəti işarələri. */
+    private const EU_ONLY_SIGNALS = [
+        'eu residents only', 'eu citizens only', 'eu nationals only',
+        'eu work permit', 'work permit in the eu', 'must reside in the eu',
+        'within the eu only', 'eu-based only', 'based in the eu only', 'eu passport',
+    ];
+
     /**
      * Elan PHP/Laravel fokusuna uyğundurmu?
      * (PHP/Laravel işarəsi VAR və xaric edilən stack DEYİL.)
@@ -87,7 +100,7 @@ class JobRelevanceFilter
 
     /**
      * Elan əsas stack-inə görə xaric edilməlidirmi?
-     * (Magento/Moodle/CakePHP/... və ya Laravel-siz Symfony.)
+     * (Magento/Moodle/CakePHP/... — Symfony elanları artıq xaric edilmir.)
      */
     public function isExcluded(string $text): bool
     {
@@ -97,11 +110,6 @@ class JobRelevanceFilter
             if (str_contains($text, $stack)) {
                 return true;
             }
-        }
-
-        // Symfony-only: Symfony qeyd olunub, Laravel qeyd olunmayıb.
-        if (str_contains($text, 'symfony') && !str_contains($text, 'laravel')) {
-            return true;
         }
 
         return false;
@@ -165,8 +173,9 @@ class JobRelevanceFilter
             return 'europe';
         }
 
-        // Broad/region siqnalı yoxdur, amma tək ölkə adı var (AZ deyil) → tək ölkə.
-        if (!$azMentioned && $this->containsAny($text, self::COUNTRY_SIGNALS)) {
+        // Tək ölkə ilə bağlı elan: Azərbaycan yerli VƏ YA başqa konkret ölkə → tək ölkə.
+        // (Azərbaycan da konkret ölkədir; AZ-də olması is_available qərarında nəzərə alınır.)
+        if ($azMentioned || $this->containsAny($text, self::COUNTRY_SIGNALS)) {
             return 'specific_countries';
         }
 
@@ -200,8 +209,17 @@ class JobRelevanceFilter
             default              => [false, true],            // unknown → əl ilə baxılsın
         };
 
-        // On-site / hybrid remote deyil — qəti xaric (qeyri-müəyyən deyil).
-        if ($workplace === 'onsite' || $workplace === 'hybrid') {
+        // Azərbaycan namizəd-uyğunluq siyahısında AÇIQ sadalanıbsa (məs. Djinni:
+        // "Countries where we consider candidates: ... Azerbaijan"), region nə olursa
+        // olsun əlçatandır — "europe"/"unknown" qərarını üstələyir.
+        if ($azMentioned) {
+            $available = true;
+            $review = false;
+        }
+
+        // On-site / hybrid remote deyil — qəti xaric.
+        // İSTİSNA: Azərbaycan yerli elanları (orada yaşayan üçün əlçatandır) saxlanılır.
+        if (($workplace === 'onsite' || $workplace === 'hybrid') && !$azMentioned) {
             $available = false;
             $review = false;
         } elseif ($workplace === 'unknown' && in_array($eligibility, ['unknown', 'europe'], true)) {
@@ -317,6 +335,113 @@ class JobRelevanceFilter
         ] + $remote;
     }
 
+    /**
+     * Elan Azərbaycanla bağlıdırmı? (location/title/description/company-də
+     * Azərbaycan/Bakı işarəsi.) PolicyEngine-in "az" scope-u üçün istifadə olunur.
+     */
+    public function isAzRelated(string $title, string $description = '', string $location = '', ?string $company = null): bool
+    {
+        return $this->mentionsAzerbaijan($title . ' ' . $description . ' ' . $location . ' ' . (string) $company);
+    }
+
+    /**
+     * İngilis dili səviyyəsi mətndən: none|beginner|pre|intermediate|upper|advanced|fluent|null.
+     * "English - B2", "English B1 - Intermediate" və s. formatları tanıyır.
+     */
+    public function englishLevel(string $text): ?string
+    {
+        $t = $this->normalize($text);
+
+        if (!str_contains($t, 'english')) {
+            return null;
+        }
+
+        // Yüksəkdən aşağıya — "upper intermediate" "intermediate"-dən əvvəl tutulsun.
+        $map = [
+            'fluent'       => ['c2', 'fluent', 'proficient'],
+            'advanced'     => ['c1', 'advanced'],
+            'upper'        => ['b2', 'upper-intermediate', 'upper intermediate'],
+            'intermediate' => ['b1', 'intermediate'],
+            'pre'          => ['a2', 'pre-intermediate', 'pre intermediate'],
+            'beginner'     => ['a1', 'beginner', 'elementary'],
+            'none'         => ['no english', 'english - none', 'english none'],
+        ];
+
+        foreach ($map as $level => $needles) {
+            if ($this->containsAny($t, $needles)) {
+                return $level;
+            }
+        }
+
+        return null;
+    }
+
+    /** Maaşın aşağı həddi (rəqəm) və ya null (açıqlanmayıbsa). */
+    public function salaryMin(string $salary): ?int
+    {
+        if (trim($salary) === '') {
+            return null;
+        }
+
+        if (preg_match('/\$?\s?(\d[\d  .,]*)/u', $salary, $m)) {
+            $n = (int) preg_replace('/[^\d]/', '', $m[1]);
+
+            return $n > 0 ? $n : null;
+        }
+
+        return null;
+    }
+
+    /** Gambling / iGaming domeni? */
+    public function isGambling(string $text): bool
+    {
+        return $this->containsAny($this->normalize($text), self::GAMBLING_SIGNALS);
+    }
+
+    /**
+     * WordPress-only rolu? (WordPress var, Laravel yoxdur.)
+     * Laravel qeyd olunubsa WordPress-only sayılmır.
+     */
+    public function isWordPressOnly(string $title, string $description = ''): bool
+    {
+        $t = $this->normalize($title . ' ' . $description);
+
+        return str_contains($t, 'wordpress') && !str_contains($t, 'laravel');
+    }
+
+    /**
+     * NATIVE Ukrayna dili TƏLƏB olunurmu?
+     * DİQQƏT: "Ukrainian C1/C2/Advanced/Fluent" yalnız DİL SƏVİYYƏSİ tələbidir —
+     * bu, elanı XARİC ETMİR (Ukrayna şirkətləri çox vaxt worldwide işə götürür).
+     * Yalnız açıq "native / носій / рідна" ifadəsi xaricetməyə səbəb olur.
+     */
+    public function requiresUkrainianNative(string $text): bool
+    {
+        $t = $this->normalize($text);
+
+        if (preg_match('/\bukrainian\b[^.\n]{0,25}\b(native|mother\s?tongue)\b/u', $t)) {
+            return true;
+        }
+
+        if (preg_match('/\bnative\b[^.\n]{0,15}\bukrainian\b/u', $t)) {
+            return true;
+        }
+
+        foreach (['носій української', 'рідна українська', 'українська — рідна', 'українська рідна'] as $n) {
+            if (str_contains($t, $n)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** EU-residents-only / EU iş icazəsi tələbi? */
+    public function isEuOnly(string $text): bool
+    {
+        return $this->containsAny($this->normalize($text), self::EU_ONLY_SIGNALS);
+    }
+
     private function hasPhpSignal(string $text): bool
     {
         return $this->containsAny($text, self::PHP_SIGNALS);
@@ -324,7 +449,12 @@ class JobRelevanceFilter
 
     private function mentionsAzerbaijan(string $text): bool
     {
-        return $this->containsAny($this->normalize($text), self::AZ_SIGNALS);
+        $text = $this->normalize($text);
+
+        // "Your profile: Azerbaijan" namizədin öz profilidir (işin şərti deyil) — nəzərə alınmır.
+        $text = preg_replace('/your profile.{0,30}/u', ' ', $text);
+
+        return $this->containsAny($text, self::AZ_SIGNALS);
     }
 
     private function containsAny(string $text, array $needles): bool

@@ -7,12 +7,17 @@ class JobsearchAzScraper extends BaseScraper
     private const BASE_URL  = 'https://www.jobsearch.az';
     private const MAX_PAGES = 15;
 
+    public function name(): string
+    {
+        return 'jobsearch.az';
+    }
+
     public function fetch(): array
     {
         $vacancies = [];
 
         // jobsearch.az-da axtarış ilə paginasiya
-        $keywords = ['php', 'laravel', 'backend', 'developer', 'devops', 'fullstack'];
+        $keywords = ['php', 'laravel', 'symfony', 'backend', 'developer', 'devops', 'fullstack'];
 
         foreach ($keywords as $keyword) {
             for ($page = 1; $page <= self::MAX_PAGES; $page++) {
@@ -48,10 +53,6 @@ class JobsearchAzScraper extends BaseScraper
                         continue;
                     }
 
-                    if (!$this->isPhpLaravelJob($title)) {
-                        continue;
-                    }
-
                     $fullUrl = str_starts_with($link, 'http')
                         ? $link
                         : self::BASE_URL . '/' . ltrim($link, '/');
@@ -71,8 +72,6 @@ class JobsearchAzScraper extends BaseScraper
                 if ($found === 0) {
                     break;
                 }
-
-                sleep(1);
             }
         }
 
