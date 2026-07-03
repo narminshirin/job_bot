@@ -22,6 +22,7 @@ return [
     | happens ONLY in App\Services\JobPolicyEngine. Supported scopes:
     |
     |   az                 → AZ-related remote jobs (onsite/hybrid excluded)
+    |   az_market          → AZ-related PHP/Java jobs (onsite kept — local market)
     |   global_remote_only → remote jobs only (onsite/hybrid rejected)
     |   all                → no filtering at all
     |   az_remote_blend    → AZ-eligible remote jobs + remote jobs needing review
@@ -47,8 +48,11 @@ return [
         'lever'        => 'az_remote_blend',        // şirkət ATS-ləri (ats.* slug-ları), per-row source = şirkət domeni
         'workable'     => 'az_remote_blend',
         'recruitee'    => 'az_remote_blend',
-        'jobsearch.az' => 'az_remote_blend',
-        'hellojob.az'  => 'az_remote_blend',
+        // AZ yerli lövhələr → AZ bazarı bölməsini qidalandırır (AZ-related PHP/Java, onsite daxil).
+        'jobsearch.az' => 'az_market',
+        'hellojob.az'  => 'az_market',
+        'boss.az'      => 'az_market',
+        'isbazar.az'   => 'az_market',
         '*'            => 'az_remote_blend',
     ],
 

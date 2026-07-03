@@ -30,6 +30,7 @@ class JobClassifier
      *     is_available_for_azerbaijan:bool,
      *     needs_review:bool,
      *     is_az_related:bool,
+     *     category:?string,
      *     seniority:string,
      *     priority_score:int
      * }
@@ -45,6 +46,8 @@ class JobClassifier
 
         return $this->filter->classify($job) + [
             'is_az_related' => $this->filter->isAzRelated($title, $description, $location, $company),
+            // AZ bazarı bölməsi üçün texnologiya kateqoriyası: php | java | null.
+            'category'      => $this->filter->category($title, $description),
             // Persisted enrichment.
             'english_level' => $this->filter->englishLevel($blob),
             'salary_min'    => $this->filter->salaryMin($salary),

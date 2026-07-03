@@ -18,6 +18,14 @@ class JobPolicyEngine
     /** AZ-related remote jobs (onsite/hybrid are excluded product-wide). */
     public const SCOPE_AZ = 'az';
 
+    /**
+     * AZ LOCAL MARKET section: AZ-related PHP **or** Java jobs. Unlike every
+     * remote scope this keeps onsite/hybrid (the local market is mostly onsite)
+     * and accepts Java as well as PHP. Enrichment-only — it does not touch the
+     * global remote PHP/Laravel flow. Backed by the (is_az_related, category) idx.
+     */
+    public const SCOPE_AZ_MARKET = 'az_market';
+
     /** Remote jobs only — onsite and hybrid are rejected. */
     public const SCOPE_GLOBAL_REMOTE_ONLY = 'global_remote_only';
 
@@ -48,6 +56,7 @@ class JobPolicyEngine
 
     public const SCOPES = [
         self::SCOPE_AZ,
+        self::SCOPE_AZ_MARKET,
         self::SCOPE_GLOBAL_REMOTE_ONLY,
         self::SCOPE_ALL,
         self::SCOPE_AZ_REMOTE_BLEND,
@@ -67,6 +76,14 @@ class JobPolicyEngine
         // ALL scope: no filtering whatsoever.
         if ($scope === self::SCOPE_ALL) {
             return true;
+        }
+
+        // AZ LOCAL MARKET: AZ-related PHP/Java jobs. Bypasses the PHP-relevant and
+        // remote-first gates below — the local market is mostly onsite and Java is
+        // not "relevant" in the PHP sense, yet both belong in this section.
+        if ($scope === self::SCOPE_AZ_MARKET) {
+            return ($class['is_az_related'] ?? false)
+                && in_array($class['category'] ?? null, ['php', 'java'], true);
         }
 
         // Every other scope requires PHP/Laravel relevance.

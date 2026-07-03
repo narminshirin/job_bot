@@ -25,7 +25,10 @@ class ReclassifyVacancies extends Command
             foreach ($vacancies as $vacancy) {
                 $class = $classifier->classify($vacancy->only(['title', 'company', 'description', 'location', 'salary']));
 
-                $vacancy->forceFill($class)->save();
+                // fill() (forceFill DEYİL) $fillable-a hörmət edir — beləcə classify()-ın
+                // qaytardığı policy-only siqnalları (is_gambling, is_eu_only və s. — sütun
+                // deyil) süzülür; firstOrCreate-dəki kütləvi mənimsətmə ilə eyni davranış.
+                $vacancy->fill($class)->save();
 
                 $relevant += $class['relevant'] ? 1 : 0;
                 $remote   += $class['remote'] ? 1 : 0;

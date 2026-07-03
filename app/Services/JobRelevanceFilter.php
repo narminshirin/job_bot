@@ -22,6 +22,17 @@ class JobRelevanceFilter
     private const PHP_SIGNALS = ['php', 'laravel', 'symfony'];
 
     /**
+     * Java/JVM ekosistemi işarələri — AZ bazarı kateqoriyası ("java") üçün.
+     * Diqqət: bare "java" burada YOXDUR — o, "javascript" yanlış pozitivinin
+     * qarşısını almaq üçün {@see hasJavaSignal()}-də söz sərhədi ilə ayrıca tutulur.
+     * "spring" tək sözü də qəsdən yoxdur (qeyri-texniki "Spring 2026" və s.).
+     */
+    private const JAVA_SIGNALS = [
+        'spring boot', 'springboot', 'spring framework', 'spring mvc',
+        'hibernate', 'kotlin', 'j2ee', 'jakarta ee', 'jakarta persistence',
+    ];
+
+    /**
      * Əsas stack-i bunlardan biri olan elanlar PHP/Laravel-yönümlü sayılmır və xaric edilir.
      * Symfony burada YOXDUR — Symfony elanları artıq qəbul olunur.
      */
@@ -96,6 +107,32 @@ class JobRelevanceFilter
         $text = $this->normalize($title . ' ' . $description);
 
         return $this->hasPhpSignal($text) && !$this->isExcluded($text);
+    }
+
+    /**
+     * AZ bazarı texnologiya kateqoriyası: php | java | null.
+     *
+     * Yalnız AZ bazarı bölməsini (is_az_related + php/java) qidalandıran
+     * zənginləşdirmədir — qlobal remote axınını dəyişmir. PHP işarəsi üstündür
+     * (məhsul PHP/Laravel yönümlüdür); hər iki ekosistem qeyd olunarsa "php".
+     *
+     * Bu, xalis texnologiya təsnifidir, "relevant" deyil: Magento/Drupal kimi
+     * {@see EXCLUDED_STACKS} elanları da PHP-dir, ona görə burada xaricetmə
+     * tətbiq olunmur (onlar onsuz da remote PHP axınından kənarda qalır).
+     */
+    public function category(string $title, string $description = ''): ?string
+    {
+        $text = $this->normalize($title . ' ' . $description);
+
+        if ($this->hasPhpSignal($text)) {
+            return 'php';
+        }
+
+        if ($this->hasJavaSignal($text)) {
+            return 'java';
+        }
+
+        return null;
     }
 
     /**
@@ -445,6 +482,17 @@ class JobRelevanceFilter
     private function hasPhpSignal(string $text): bool
     {
         return $this->containsAny($text, self::PHP_SIGNALS);
+    }
+
+    private function hasJavaSignal(string $text): bool
+    {
+        // "javascript" yanlış pozitiv verməsin deyə bare "java" söz sərhədi ilə
+        // tutulur (\bjava\b "javascript"-ə uyğun gəlmir — sonrakı "s" söz simvoludur).
+        if (preg_match('/\bjava\b/', $text)) {
+            return true;
+        }
+
+        return $this->containsAny($text, self::JAVA_SIGNALS);
     }
 
     private function mentionsAzerbaijan(string $text): bool

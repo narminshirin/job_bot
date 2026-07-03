@@ -6,11 +6,15 @@
 
 @section('content')
 
-{{-- Scope toggle: yalnız remote PHP/Laravel vs bütün scraped elanlar --}}
+{{-- Scope toggle: remote PHP/Laravel · AZ bazarı (PHP/Java) · bütün scraped elanlar --}}
 <div class="flex items-center gap-1 mb-4 text-sm">
     <a href="{{ url('/admin/vacancies') }}"
        class="px-3 py-1.5 rounded-lg font-medium transition-colors {{ $scope === 'featured' ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
         Remote PHP/Laravel
+    </a>
+    <a href="{{ url('/admin/vacancies?scope=az_market') }}"
+       class="px-3 py-1.5 rounded-lg font-medium transition-colors {{ $scope === 'az_market' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
+        AZ bazarı (PHP/Java)
     </a>
     <a href="{{ url('/admin/vacancies?scope=all') }}"
        class="px-3 py-1.5 rounded-lg font-medium transition-colors {{ $scope === 'all' ? 'bg-slate-700 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
@@ -18,12 +22,68 @@
     </a>
 </div>
 
+{{-- AZ bazarı stat kartları (Dashboard üslubu): baxılmamış + ümumi --}}
+@if($scope === 'az_market' && $azStats)
+    <div class="grid grid-cols-2 gap-4 mb-6 max-w-xl">
+        {{-- Baxılmamışlar --}}
+        <a href="{{ url('/admin/vacancies?scope=az_market&viewed=no') }}"
+           class="group bg-white rounded-xl border border-slate-200 p-4 flex items-start gap-3 hover:border-rose-300 hover:shadow-sm transition">
+            <div class="w-9 h-9 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                </svg>
+            </div>
+            <div>
+                <div class="text-xl font-bold text-slate-900 leading-tight">{{ number_format($azStats['unviewed']) }}</div>
+                <div class="text-sm text-slate-500 group-hover:text-rose-600 transition-colors">Baxılmamışlar</div>
+            </div>
+        </a>
+
+        {{-- Ümumi AZ vakansiyalar (baxılmış + baxılmamış) --}}
+        <a href="{{ url('/admin/vacancies?scope=az_market&viewed=') }}"
+           class="group bg-white rounded-xl border border-slate-200 p-4 flex items-start gap-3 hover:border-emerald-300 hover:shadow-sm transition">
+            <div class="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                </svg>
+            </div>
+            <div>
+                <div class="text-xl font-bold text-slate-900 leading-tight">{{ number_format($azStats['total']) }}</div>
+                <div class="text-sm text-slate-500 group-hover:text-emerald-600 transition-colors">Ümumi AZ vakansiyalar</div>
+            </div>
+        </a>
+    </div>
+@endif
+
+{{-- AZ bazarı bölməsi daxilində texnologiya alt-filtri --}}
+@if($scope === 'az_market')
+    @php $cat = request('category'); @endphp
+    <div class="flex items-center gap-1 mb-4 text-sm">
+        <a href="{{ url('/admin/vacancies?scope=az_market') }}"
+           class="px-3 py-1 rounded-full font-medium transition-colors {{ ! in_array($cat, ['php', 'java'], true) ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
+            Hamısı
+        </a>
+        <a href="{{ url('/admin/vacancies?scope=az_market&category=php') }}"
+           class="px-3 py-1 rounded-full font-medium transition-colors {{ $cat === 'php' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
+            PHP
+        </a>
+        <a href="{{ url('/admin/vacancies?scope=az_market&category=java') }}"
+           class="px-3 py-1 rounded-full font-medium transition-colors {{ $cat === 'java' ? 'bg-orange-600 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
+            Java
+        </a>
+    </div>
+@endif
+
 {{-- Filters --}}
 <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6">
     <form method="GET" action="{{ url('/admin/vacancies') }}" class="flex flex-wrap items-center gap-3">
 
-        @if($scope === 'all')
-            <input type="hidden" name="scope" value="all">
+        {{-- Cari scope (və AZ bazarı kateqoriyası) filter göndərişində qorunur --}}
+        @if($scope !== 'featured')
+            <input type="hidden" name="scope" value="{{ $scope }}">
+        @endif
+        @if($scope === 'az_market' && in_array(request('category'), ['php', 'java'], true))
+            <input type="hidden" name="category" value="{{ request('category') }}">
         @endif
 
         {{-- Search --}}
@@ -71,7 +131,7 @@
                 class="text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-slate-700">
             <option value="">Baxış: hamısı</option>
             <option value="yes" {{ request('viewed') === 'yes' ? 'selected' : '' }}>Baxılmış</option>
-            <option value="no" {{ request('viewed') === 'no' ? 'selected' : '' }}>Baxılmamış</option>
+            <option value="no" {{ request('viewed') === 'no' || ($scope === 'az_market' && ! request()->has('viewed')) ? 'selected' : '' }}>Baxılmamış</option>
         </select>
 
         {{-- Applied filter --}}
@@ -88,7 +148,13 @@
         </button>
 
         @if(request()->hasAny(['search', 'source', 'seniority', 'sent', 'viewed', 'applied']))
-            <a href="{{ url('/admin/vacancies') . ($scope === 'all' ? '?scope=all' : '') }}"
+            @php
+                $resetQuery = array_filter([
+                    'scope'    => $scope !== 'featured' ? $scope : null,
+                    'category' => $scope === 'az_market' && in_array(request('category'), ['php', 'java'], true) ? request('category') : null,
+                ]);
+            @endphp
+            <a href="{{ url('/admin/vacancies') . ($resetQuery ? '?' . http_build_query($resetQuery) : '') }}"
                class="px-4 py-2 text-slate-600 hover:text-slate-900 text-sm transition-colors">
                 Sıfırla
             </a>

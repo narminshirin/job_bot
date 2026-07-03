@@ -21,6 +21,7 @@ class Vacancy extends Model
         'remote_eligibility',
         'is_available_for_azerbaijan',
         'is_az_related',
+        'category',
         'needs_review',
         'seniority',
         'priority_score',
@@ -108,6 +109,17 @@ class Vacancy extends Model
     public function scopeAzRelated($query)
     {
         return $query->where('is_az_related', true);
+    }
+
+    /**
+     * AZ bazarı bölməsi: Azərbaycanla bağlı PHP/Java elanları.
+     * (is_az_related, category) indeksindən istifadə edir. Yerli bazar olduğu üçün
+     * onsite/hybrid çıxarılmır — JobPolicyEngine::SCOPE_AZ_MARKET ilə eyni semantika.
+     */
+    public function scopeAzMarket($query)
+    {
+        return $query->where('is_az_related', true)
+            ->whereIn('category', ['php', 'java']);
     }
 
     public function scopeApplied($query)

@@ -11,12 +11,39 @@ class VacancyAdminController extends Controller
     {
         $query = Vacancy::query();
 
-        // Standart görünüş ("featured"): yalnız PHP/Laravel fokuslu remote elanlar.
-        // ?scope=all bütün scraped elanları (AZ on-site, irrelevant və s.) göstərir.
-        $scope = $request->get('scope') === 'all' ? 'all' : 'featured';
+        // Görünüş scope-ları:
+        //   featured  → yalnız PHP/Laravel fokuslu remote elanlar (standart)
+        //   az_market → AZ bazarı bölməsi: Azərbaycanla bağlı PHP/Java elanları
+        //   all       → bütün scraped elanlar (AZ on-site, irrelevant və s.)
+        $scope = match ($request->get('scope')) {
+            'all'       => 'all',
+            'az_market' => 'az_market',
+            default     => 'featured',
+        };
+
         if ($scope === 'featured') {
             $query->where('relevant', true)->where('remote', true);
+        } elseif ($scope === 'az_market') {
+            $query->azMarket();
+
+            // Bölmə daxilində texnologiya alt-filtri (PHP / Java).
+            if (in_array($request->get('category'), ['php', 'java'], true)) {
+                $query->where('category', $request->get('category'));
+            }
+
+            // List "baxılacaq işlər" növbəsidir → default olaraq baxılmamışlar.
+            // 'viewed' açarı ümumiyyətlə yoxdursa default tətbiq olunur; "Baxış"
+            // dropdown (yes/no) və ya "Ümumi" kartı (viewed= boş) bunu üstələyir.
+            if (! $request->has('viewed')) {
+                $query->where('viewed', false);
+            }
         }
+
+        // AZ bazarı bölməsi üçün Dashboard üslubunda stat kartları (baxılmamış + ümumi).
+        $azStats = $scope === 'az_market' ? [
+            'unviewed' => Vacancy::azMarket()->where('viewed', false)->count(),
+            'total'    => Vacancy::azMarket()->count(),
+        ] : null;
 
         if ($request->filled('seniority')) {
             $query->where('seniority', $request->seniority);
@@ -56,7 +83,7 @@ class VacancyAdminController extends Controller
 
         $sources = Vacancy::distinct()->orderBy('source')->pluck('source');
 
-        return view('vacancies.index', compact('vacancies', 'sources', 'scope'));
+        return view('vacancies.index', compact('vacancies', 'sources', 'scope', 'azStats'));
     }
 
     /**

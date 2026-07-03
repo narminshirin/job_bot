@@ -13,6 +13,12 @@
         'mid'    => ['Mid', 'bg-teal-100 text-teal-700'],
         'junior' => ['Junior', 'bg-slate-100 text-slate-500'],
     ];
+
+    // AZ bazarı texnologiya kateqoriyası nişanı.
+    $categoryBadges = [
+        'php'  => ['PHP', 'bg-indigo-100 text-indigo-700'],
+        'java' => ['Java', 'bg-orange-100 text-orange-700'],
+    ];
 @endphp
 
 {{-- Table --}}
@@ -70,6 +76,11 @@
                                     @if(Str::contains(Str::lower($vacancy->title), 'laravel'))
                                         <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-red-100 text-red-700">
                                             Laravel
+                                        </span>
+                                    @endif
+                                    @if(isset($categoryBadges[$vacancy->category]))
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide {{ $categoryBadges[$vacancy->category][1] }}">
+                                            {{ $categoryBadges[$vacancy->category][0] }}
                                         </span>
                                     @endif
                                 </div>
